@@ -85,7 +85,6 @@ Pure ties (every mode equally right or wrong at every size) are capped at 15% of
 | logic and deduction | FOLIO, LogiQA, ProofWriter / RuleTaker style | cot vs jev | the answer is an option, but you have to reason to reach it |
 | reading and lookup | short-context multiple-choice reading (for example RACE) | direct / jev | broadens the decision genre |
 | new procedural generators (ours, exact gold) | date arithmetic, counting letters or items, sorting and ranking, multi-step comparisons, unit conversion, logic grids | all, with a difficulty knob | full control of difficulty, so we can place items exactly on the switching boundary |
-| African-language subset (optional, an Indaba fit) | AfriMGSM, AfriMMLU, AfriXNLI (IrokoBench) | all | does the switch hold in other languages; check licences and whether train splits exist |
 
 Evaluation-only, never trained on: MMLU-Pro, BBH, GPQA (gated; not redistributed), the public test splits of the sources above, and a new hard-OOD v4 set (1.6).
 
@@ -215,11 +214,12 @@ Evaluate each run on the frozen v3 test, OOD and hard OOD (for continuity), the 
 - changing the frozen v3 eval files;
 - anything public.
 
-## 5. Budget and cost safety
+## 5. Budget and cost safety (user decision, 2026-12-03)
 
-- GCP: the cap in `CLAUDE.md` is $170 total, with about $62 spent, so about $108 is left unless the user raises it. Phase 3 (labelling on four sizes) and Phase 5 (retraining) compete for that money. Each gets an estimate from its pilot before it runs.
-- Gemini: needs a separate cap from the user. Flash-class pricing should put the full audit in single-digit dollars; the pilot confirms this.
-- Every VM self-deletes. Spot TPUs are deleted, never left stopped. Weights and logs go to the project's private buckets, never to the public one.
+- GCP: up to $500 for v4, covering labelling and training. Spot capacity only, cheapest that works. TPUs may stay up while work is queued on them, but are deleted when the queue is empty.
+- Inference for labelling uses vLLM: on spot T4 GPUs for 0.6B-4B, and vLLM-TPU on spot v5e/v6e for 8B. Batched, with prefix caching, since all modes of one item share a prompt prefix. Phase 3.1 measures the throughput and cost of each option before the full run.
+- Gemini: up to $40. Use context caching for the shared instructions, cache every response by item hash, and send work in batches. Beyond the answer-key audit and tags, Gemini may also help with analysis (failure clustering, error taxonomies, source scouting). It never sets the mode label, which stays self-measured.
+- Every VM self-deletes on an empty queue or an error. Spot TPUs are deleted, never left stopped. Weights and logs go to the project's private buckets, never to the public one.
 
 ## 6. Energy and carbon
 
@@ -235,10 +235,16 @@ The minimum paper that still makes a strong Datasets and Benchmarks submission:
 
 Retraining on the v4 corpus then becomes "ongoing work" for the camera-ready (15 Apr 2027).
 
-## 8. Decisions needed from the user
+## 8. Decisions (user, 2026-12-03)
 
-1. Budget: is the $170 GCP cap still the limit for v4, or is there new money? What is the Gemini spend cap?
-2. Scope by 28 Dec: the full plan, or the fallback in 7 with retraining after?
-3. Model ladder: Qwen3-0.6B, 1.7B, 4B and 8B. Add 14B for labelling and evaluation only?
-4. The African-language subset: in or out for this paper?
-5. Authorship and who writes the abstract.
+1. Budget: up to $500 on GCP (spot, vLLM), up to $40 on Gemini.
+2. Timeline:
+   - 3-10 Dec: data creation (Phases 0-3), done to a high standard;
+   - then retraining;
+   - more RL experiments up to 20 Dec;
+   - a working abstract that states the frontier claim, then the full paper.
+3. No African-language subset. Focus on fundamental reasoning: choose benchmark data that clearly separates the three needs:
+   - questions a jev-style one-step decision settles;
+   - questions an instant direct answer settles;
+   - questions that need cot.
+4. Still open: whether to add Qwen3-14B for labels and evaluation only.
